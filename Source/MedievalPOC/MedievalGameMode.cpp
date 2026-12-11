@@ -30,10 +30,10 @@ void AMedievalGameMode::EnsureWorldBuilt()
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-	for (TActorIterator<AMedievalWorldGenerator> It(World); It; ++It)
+	TActorIterator<AMedievalWorldGenerator> ExistingGeneratorIterator(World);
+	if (ExistingGeneratorIterator)
 	{
-		Generator = *It;
-		break;
+		Generator = *ExistingGeneratorIterator;
 	}
 	if (!Generator)
 	{
@@ -44,12 +44,7 @@ void AMedievalGameMode::EnsureWorldBuilt()
 		Generator->Generate();
 	}
 
-	bool bHasSky = false;
-	for (TActorIterator<AMedievalSky> It(World); It; ++It)
-	{
-		bHasSky = true;
-		break;
-	}
+	const bool bHasSky = static_cast<bool>(TActorIterator<AMedievalSky>(World));
 	if (!bHasSky)
 	{
 		World->SpawnActor<AMedievalSky>(AMedievalSky::StaticClass(), FTransform::Identity, Params);

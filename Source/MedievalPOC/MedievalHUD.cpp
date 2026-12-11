@@ -45,11 +45,11 @@ void AMedievalHUD::DrawHUD()
 
 	// Time of day and facing.
 	FString TimeText = TEXT("");
-	for (TActorIterator<AMedievalSky> It(GetWorld()); It; ++It)
+	TActorIterator<AMedievalSky> SkyIterator(GetWorld());
+	if (SkyIterator)
 	{
-		const float T = It->GetTimeOfDay();
-		TimeText = FString::Printf(TEXT("%02d:%02d"), FMath::FloorToInt(T), FMath::FloorToInt(FMath::Frac(T) * 60.f));
-		break;
+		const float T = SkyIterator->GetTimeOfDay();
+		TimeText = FString::Printf(TEXT("%02d:%02d"), FMath::FloorToInt32(T), FMath::FloorToInt32(FMath::Frac(T) * 60.f));
 	}
 	const FString Facing = CompassName(Player->GetControlRotation().Vector());
 
@@ -61,7 +61,7 @@ void AMedievalHUD::DrawHUD()
 	{
 		for (TActorIterator<AMedievalNPC> It(GetWorld()); It; ++It)
 		{
-			if (It->Role == ENPCRole::Elder)
+			if (It->NPCRole == ENPCRole::Elder)
 			{
 				Target = It->GetActorLocation();
 				bHasTarget = true;
@@ -78,11 +78,10 @@ void AMedievalHUD::DrawHUD()
 		break;
 	case EQuestStage::FindRelic:
 		Objective = TEXT("Recover the Sunstone from the hilltop castle");
-		for (TActorIterator<ARelicPickup> It(GetWorld()); It; ++It)
+		if (TActorIterator<ARelicPickup> RelicIterator(GetWorld()); RelicIterator)
 		{
-			Target = It->GetActorLocation();
+			Target = RelicIterator->GetActorLocation();
 			bHasTarget = true;
-			break;
 		}
 		if (!bHasTarget)
 		{
@@ -101,7 +100,7 @@ void AMedievalHUD::DrawHUD()
 	if (bHasTarget)
 	{
 		const FVector To = Target - Player->GetActorLocation();
-		Objective += FString::Printf(TEXT("  (%d m %s)"), FMath::RoundToInt(To.Size2D() / 100.f), *CompassName(To));
+		Objective += FString::Printf(TEXT("  (%d m %s)"), FMath::RoundToInt32(To.Size2D() / 100.f), *CompassName(To));
 	}
 
 	// Top-left panel.

@@ -56,7 +56,7 @@ void AMedievalNPC::OnConstruction(const FTransform& Transform)
 	MedievalAssets::Dress(Body, EMedievalShape::Cylinder, ClothesColor);
 	MedievalAssets::Dress(Head, EMedievalShape::Sphere, MedievalColors::Skin);
 
-	switch (Role)
+	switch (NPCRole)
 	{
 	case ENPCRole::Guard:
 		MedievalAssets::Dress(Hat, EMedievalShape::Sphere, MedievalColors::Iron);
@@ -110,7 +110,7 @@ void AMedievalNPC::Interact(AMedievalCharacter* By)
 	TalkingTo = By;
 	TalkTime = 4.f;
 
-	if (Role == ENPCRole::Elder)
+	if (NPCRole == ENPCRole::Elder)
 	{
 		switch (By->GetQuestStage())
 		{
