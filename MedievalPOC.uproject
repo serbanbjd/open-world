@@ -1,0 +1,23 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.8",
+	"Category": "",
+	"Description": "Proof-of-concept medieval open world: procedural terrain, a village, a hilltop castle, NPCs and a small quest. Everything is generated from C++ at runtime.",
+	"Modules": [
+		{
+			"Name": "MedievalPOC",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "ProceduralMeshComponent",
+			"Enabled": true
+		},
+		{
+			"Name": "EnhancedInput",
+			"Enabled": true
+		}
+	]
+}
