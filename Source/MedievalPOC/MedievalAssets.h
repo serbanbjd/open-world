@@ -20,9 +20,29 @@ enum class EMedievalShape : uint8
 namespace MedievalAssets
 {
 	MEDIEVALPOC_API UStaticMesh* GetShape(EMedievalShape Shape);
+	/**
+	 * The project's master surface material (/Game/Materials/M_MedievalSurface, made by Tools/make_materials.py):
+	 * a colour broken up by world-space noise, with varied roughness. Falls back to the engine's flat BasicShapeMaterial.
+	 */
 	MEDIEVALPOC_API UMaterialInterface* GetBaseMaterial();
 
-	/** A flat colour material, made from the engine's BasicShapeMaterial and its "Color" parameter. */
+	/** How a surface reacts to light, on top of its colour. */
+	struct FSurfaceLook
+	{
+		float Roughness = 0.8f;
+		/** How much the noise brightens/darkens the colour, 0-1. */
+		float Variation = 0.2f;
+		float Metallic = 0.f;
+		/** Below 1 gives larger patches (terrain), above 1 finer grain. */
+		float NoiseScale = 1.f;
+	};
+
+	/** The look that suits a palette colour: wet water, polished gold, rough stone, patchy grass... */
+	MEDIEVALPOC_API FSurfaceLook LookForColor(const FLinearColor& Color);
+
+	MEDIEVALPOC_API UMaterialInstanceDynamic* MakeSurfaceMaterial(UObject* Outer, const FLinearColor& Color, const FSurfaceLook& Look);
+
+	/** A material for a palette colour, with the look from LookForColor. */
 	MEDIEVALPOC_API UMaterialInstanceDynamic* MakeColorMaterial(UObject* Outer, const FLinearColor& Color);
 
 	/** Give a mesh component a basic shape and a flat colour. Call it from OnConstruction or later, not from a constructor. */
