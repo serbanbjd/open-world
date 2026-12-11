@@ -400,7 +400,7 @@ void AMedievalWorldGenerator::BuildVillage(FRandomStream& Rng)
 	SpawnGameplayActor<AMedievalNPC>(Center + FVector(350.f, 250.f, NPCHalfHeight), FRotator(0.f, YawTowards(FVector2D(350, 250), FVector2D(1300, 1000)), 0.f),
 		[](AMedievalNPC* NPC)
 		{
-			NPC->Role = ENPCRole::Elder;
+			NPC->NPCRole = ENPCRole::Elder;
 			NPC->DisplayName = TEXT("Elder Maren");
 			NPC->ClothesColor = FLinearColor(0.35f, 0.33f, 0.3f);
 			NPC->HatColor = MedievalColors::ClothBlue;
@@ -430,7 +430,7 @@ void AMedievalWorldGenerator::BuildVillage(FRandomStream& Rng)
 		SpawnGameplayActor<AMedievalNPC>(FVector(Pos.X, Pos.Y, VZ + NPCHalfHeight), FRotator(0.f, Angle, 0.f),
 			[&, i, NPCSeed](AMedievalNPC* NPC)
 			{
-				NPC->Role = ENPCRole::Villager;
+				NPC->NPCRole = ENPCRole::Villager;
 				NPC->DisplayName = Villagers[i].Name;
 				NPC->ClothesColor = Villagers[i].Clothes;
 				NPC->HatColor = Villagers[i].Hat;
@@ -574,7 +574,7 @@ void AMedievalWorldGenerator::BuildCastle()
 		FRotator(0.f, 180.f, 0.f),
 		[](AMedievalNPC* NPC)
 		{
-			NPC->Role = ENPCRole::Guard;
+			NPC->NPCRole = ENPCRole::Guard;
 			NPC->DisplayName = TEXT("Guard Aldric");
 			NPC->ClothesColor = MedievalColors::Banner;
 			NPC->Lines = {

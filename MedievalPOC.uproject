@@ -1,6 +1,6 @@
 {
 	"FileVersion": 3,
-	"EngineAssociation": "5.8",
+	"EngineAssociation": "5.9",
 	"Category": "",
 	"Description": "Proof-of-concept medieval open world: procedural terrain, a village, a hilltop castle, NPCs and a small quest. Everything is generated from C++ at runtime.",
 	"Modules": [

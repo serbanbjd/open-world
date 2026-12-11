@@ -31,7 +31,7 @@ public:
 	virtual void Interact(AMedievalCharacter* By) override;
 
 	UPROPERTY(EditAnywhere, Category = "NPC")
-	ENPCRole Role = ENPCRole::Villager;
+	ENPCRole NPCRole = ENPCRole::Villager;
 
 	UPROPERTY(EditAnywhere, Category = "NPC")
 	FString DisplayName = TEXT("Villager");
