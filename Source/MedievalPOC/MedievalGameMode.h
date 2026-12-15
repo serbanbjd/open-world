@@ -35,6 +35,12 @@ private:
 	 */
 	void ApplyCommandLineOptions();
 
+	/**
+	 * Measures frame times without a frame limit, writes a summary to a file and quits. Works in release builds too, which have no log.
+	 *   -MeasureTo=/path/result.txt -MeasureAfter=60 -MeasureSeconds=20   works with -TimeOfDay and the view options above
+	 */
+	void StartMeasuring();
+
 	void EnsureWorldBuilt();
 
 	UPROPERTY(Transient)

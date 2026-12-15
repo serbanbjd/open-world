@@ -97,6 +97,8 @@ script from Tools > Execute Python Script.
 To check the look without playing, run the game with `-TimeOfDay=17.3 -ViewYaw=40 -ViewPitch=-4 -AutoScreenshot=45`:
 it holds the clock and camera, saves a screenshot under `Saved/Screenshots` after 45 seconds and quits. `MedievalGameMode.h`
 lists more options for checking movement and conversations, such as `-PressKeys=W+LeftShift` and `-VisitPerson=Maren`.
+`-MeasureTo=/tmp/result.txt` writes the average frame rate to a file and quits; it also works in release builds, unless macOS
+sandboxes the app.
 
 To change the world, edit the constants in `MedievalWorldLayout.cpp` (positions, heights, noise) or the
 `Seed`, `TreeCount`, `BushCount` and `RockCount` properties on `AMedievalWorldGenerator`.
