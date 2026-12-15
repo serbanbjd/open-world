@@ -35,7 +35,10 @@ struct FHudMessage
 
 /**
  * Third-person adventurer. Input is built in C++ with Enhanced Input, so the project needs no input assets.
- * The body is a blockout made from basic shapes; swap in a skeletal mesh later.
+ *
+ * Two bodies: without any downloaded assets it is a blockout made from basic shapes. After Tools/import_characters.sh,
+ * the Game Animation Sample's character Blueprint is a child of this class and brings a skeletal mesh, motion matching
+ * and its own movement input (see LoadAnimatedClass).
  */
 UCLASS()
 class MEDIEVALPOC_API AMedievalCharacter : public ACharacter
@@ -49,6 +52,22 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 	virtual void PawnClientRestart() override;
+	virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult) override;
+
+	/** The imported, animated child Blueprint, or null when the sample's assets are not in the project. */
+	static TSubclassOf<AMedievalCharacter> LoadAnimatedClass();
+
+	/** True when this is the imported character with a skeletal mesh rather than the blockout. */
+	bool IsAnimated() const;
+
+	/** Replace the visible body with one of the sample's retargeted characters, such as BP_Echo. Animated characters only. */
+	void SetAppearance(const TCHAR* AppearanceClassPath);
+
+	/** The actor that shows the current appearance, if any. */
+	AActor* GetAppearanceActor() const;
+
+	/** Set a flag in the sample's input state, such as "WantsToWalk" or "WantsToStrafe". Animated characters only. */
+	void SetAnimationInputFlag(const FString& FlagName, bool bValue);
 
 	void ShowMessage(const FString& Text, float Duration = 6.f);
 	void AddGold(int32 Amount);

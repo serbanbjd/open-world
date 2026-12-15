@@ -7,3 +7,7 @@ DerivedDataCache/
 *.sln
 *.xcworkspace
 *.code-workspace
+
+# Epic's sample assets, copied in by Tools/import_characters.sh. Not ours to publish.
+/Content/*
+!/Content/Materials/

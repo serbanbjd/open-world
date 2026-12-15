@@ -13,7 +13,9 @@ public class MedievalPOC : ModuleRules
 			"Engine",
 			"InputCore",
 			"EnhancedInput",
-			"ProceduralMeshComponent"
+			"ProceduralMeshComponent",
+			"AIModule",
+			"NavigationSystem"
 		});
 	}
 }

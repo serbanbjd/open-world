@@ -2,6 +2,8 @@
 
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/ChildActorComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "EngineUtils.h"
 #include "Engine/LocalPlayer.h"
@@ -17,9 +19,21 @@
 #include "MedievalAssets.h"
 #include "MedievalInteractable.h"
 #include "MedievalSky.h"
+#include "Misc/PackageName.h"
+#include "UObject/UnrealType.h"
 
 namespace
 {
+	const TCHAR* AnimatedCharacterPackage = TEXT("/Game/Blueprints/SandboxCharacter_CMC");
+	const TCHAR* AnimatedCharacterClass = TEXT("/Game/Blueprints/SandboxCharacter_CMC.SandboxCharacter_CMC_C");
+	const TCHAR* HeroAppearanceClass = TEXT("/Game/Blueprints/RetargetedCharacters/BP_Echo.BP_Echo_C");
+	const FName AppearanceTag(TEXT("VisualOverride"));
+
+	UChildActorComponent* FindAppearanceComponent(const AActor* Owner)
+	{
+		return Cast<UChildActorComponent>(Owner->FindComponentByTag(UChildActorComponent::StaticClass(), AppearanceTag));
+	}
+
 	UStaticMeshComponent* MakeBodyPart(AMedievalCharacter* Owner, USceneComponent* Parent, const TCHAR* Name, const FVector& Location, const FVector& Scale)
 	{
 		UStaticMeshComponent* Part = Owner->CreateDefaultSubobject<UStaticMeshComponent>(Name);
@@ -88,6 +102,15 @@ AMedievalCharacter::AMedievalCharacter()
 void AMedievalCharacter::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
+	if (IsAnimated())
+	{
+		for (UStaticMeshComponent* BodyPart : { Torso.Get(), Head.Get(), Helmet.Get(), Visor.Get(), Cape.Get(), Shield.Get(), Sword.Get() })
+		{
+			BodyPart->SetVisibility(false);
+		}
+		GetMesh()->SetVisibility(true);
+		return;
+	}
 	MedievalAssets::Dress(Torso,  EMedievalShape::Cylinder, MedievalColors::ClothBlue);
 	MedievalAssets::Dress(Head,   EMedievalShape::Sphere,   MedievalColors::Skin);
 	MedievalAssets::Dress(Helmet, EMedievalShape::Sphere,   MedievalColors::Iron);
@@ -101,7 +124,14 @@ void AMedievalCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	SpawnLocation = GetActorLocation();
-	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+	if (!IsAnimated())
+	{
+		GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+	}
+	else if (IsPlayerControlled())
+	{
+		SetAppearance(HeroAppearanceClass);
+	}
 
 	if (APlayerController* PC = Cast<APlayerController>(GetController()))
 	{
@@ -111,6 +141,74 @@ void AMedievalCharacter::BeginPlay()
 	AddMappingContext();
 
 	ShowMessage(TEXT("Welcome to the valley. Find the village elder near the well."), 10.f);
+}
+
+TSubclassOf<AMedievalCharacter> AMedievalCharacter::LoadAnimatedClass()
+{
+	if (!FPackageName::DoesPackageExist(AnimatedCharacterPackage))
+	{
+		return nullptr;
+	}
+	TSubclassOf<AMedievalCharacter> AnimatedClass = LoadClass<AMedievalCharacter>(nullptr, AnimatedCharacterClass);
+	if (!AnimatedClass)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("%s is not a MedievalCharacter. Run Tools/import_characters.sh again. Using the block character."), AnimatedCharacterPackage);
+	}
+	return AnimatedClass;
+}
+
+bool AMedievalCharacter::IsAnimated() const
+{
+	return GetMesh() && GetMesh()->GetSkeletalMeshAsset() != nullptr;
+}
+
+void AMedievalCharacter::SetAppearance(const TCHAR* AppearanceClassPath)
+{
+	UChildActorComponent* AppearanceComponent = FindAppearanceComponent(this);
+	if (!AppearanceComponent || !FPackageName::DoesPackageExist(FPackageName::ObjectPathToPackageName(FString(AppearanceClassPath))))
+	{
+		return;
+	}
+	UClass* AppearanceClass = LoadClass<AActor>(nullptr, AppearanceClassPath);
+	if (!AppearanceClass)
+	{
+		return;
+	}
+	AppearanceComponent->SetChildActorClass(AppearanceClass);
+	// The hidden base mesh still runs the animation that the appearance copies.
+	GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+	GetMesh()->SetVisibility(false, /*bPropagateToChildren=*/false);
+}
+
+AActor* AMedievalCharacter::GetAppearanceActor() const
+{
+	const UChildActorComponent* AppearanceComponent = FindAppearanceComponent(this);
+	return AppearanceComponent ? AppearanceComponent->GetChildActor() : nullptr;
+}
+
+void AMedievalCharacter::SetAnimationInputFlag(const FString& FlagName, bool bValue)
+{
+	// The state is a Blueprint struct, so its members can only be reached by name. Blueprint adds a suffix to each name.
+	const FStructProperty* InputStateProperty = FindFProperty<FStructProperty>(GetClass(), TEXT("CharacterInputState"));
+	if (!InputStateProperty)
+	{
+		return;
+	}
+	void* InputState = InputStateProperty->ContainerPtrToValuePtr<void>(this);
+	for (TFieldIterator<FBoolProperty> FlagIterator(InputStateProperty->Struct); FlagIterator; ++FlagIterator)
+	{
+		if (FlagIterator->GetName().StartsWith(FlagName + TEXT("_")))
+		{
+			FlagIterator->SetPropertyValue_InContainer(InputState, bValue);
+			return;
+		}
+	}
+}
+
+void AMedievalCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
+{
+	// The imported Blueprint has cameras of its own. Always use this one, so both bodies play the same.
+	FollowCamera->GetCameraView(DeltaTime, OutResult);
 }
 
 void AMedievalCharacter::BuildInputAssets()
@@ -128,6 +226,16 @@ void AMedievalCharacter::BuildInputAssets()
 	TimeSkipAction = MakeAction(this, TEXT("IA_TimeSkip"), EInputActionValueType::Boolean);
 
 	MappingContext = NewObject<UInputMappingContext>(this, TEXT("IMC_Medieval"));
+
+	MappingContext->MapKey(InteractAction, EKeys::E);
+	MappingContext->MapKey(InteractAction, EKeys::Gamepad_FaceButton_Left);
+
+	MappingContext->MapKey(TimeSkipAction, EKeys::T);
+
+	if (IsAnimated())
+	{
+		return; // The imported Blueprint brings its own movement keys.
+	}
 
 	// WASD into one 2D axis: X = right, Y = forward.
 	auto MapMoveKey = [this](const FKey& Key, bool bSwizzle, bool bNegate)
@@ -156,11 +264,6 @@ void AMedievalCharacter::BuildInputAssets()
 
 	MappingContext->MapKey(SprintAction, EKeys::LeftShift);
 	MappingContext->MapKey(SprintAction, EKeys::Gamepad_LeftThumbstick);
-
-	MappingContext->MapKey(InteractAction, EKeys::E);
-	MappingContext->MapKey(InteractAction, EKeys::Gamepad_FaceButton_Left);
-
-	MappingContext->MapKey(TimeSkipAction, EKeys::T);
 }
 
 void AMedievalCharacter::AddMappingContext()
@@ -170,7 +273,8 @@ void AMedievalCharacter::AddMappingContext()
 	{
 		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
 		{
-			Subsystem->AddMappingContext(MappingContext, 0);
+			// The imported Blueprint adds its own movement keys at priority 0. Ours go first.
+			Subsystem->AddMappingContext(MappingContext, 1);
 		}
 	}
 }
@@ -178,6 +282,11 @@ void AMedievalCharacter::AddMappingContext()
 void AMedievalCharacter::PawnClientRestart()
 {
 	Super::PawnClientRestart();
+	if (IsAnimated() && InputComponent)
+	{
+		// Drops the Blueprint's debug keys (the mouse wheel switches demo cameras). Its movement uses input actions, not keys.
+		InputComponent->KeyBindings.Reset();
+	}
 	AddMappingContext();
 }
 
@@ -193,15 +302,21 @@ void AMedievalCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		return;
 	}
 
+	Input->BindAction(InteractAction, ETriggerEvent::Started, this, &AMedievalCharacter::Interact);
+	Input->BindAction(TimeSkipAction, ETriggerEvent::Started, this, &AMedievalCharacter::StartTimeSkip);
+	Input->BindAction(TimeSkipAction, ETriggerEvent::Completed, this, &AMedievalCharacter::StopTimeSkip);
+
+	if (IsAnimated())
+	{
+		return; // The imported Blueprint handles moving, looking, jumping and sprinting.
+	}
+
 	Input->BindAction(MoveAction, ETriggerEvent::Triggered, this, &AMedievalCharacter::Move);
 	Input->BindAction(LookAction, ETriggerEvent::Triggered, this, &AMedievalCharacter::Look);
 	Input->BindAction(JumpAction, ETriggerEvent::Started, this, &ACharacter::Jump);
 	Input->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
 	Input->BindAction(SprintAction, ETriggerEvent::Started, this, &AMedievalCharacter::StartSprint);
 	Input->BindAction(SprintAction, ETriggerEvent::Completed, this, &AMedievalCharacter::StopSprint);
-	Input->BindAction(InteractAction, ETriggerEvent::Started, this, &AMedievalCharacter::Interact);
-	Input->BindAction(TimeSkipAction, ETriggerEvent::Started, this, &AMedievalCharacter::StartTimeSkip);
-	Input->BindAction(TimeSkipAction, ETriggerEvent::Completed, this, &AMedievalCharacter::StopTimeSkip);
 }
 
 void AMedievalCharacter::Move(const FInputActionValue& Value)
