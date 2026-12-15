@@ -14,6 +14,10 @@ namespace
 	constexpr float MoonLux = 0.25f;
 	constexpr float SunYaw = -30.f;
 
+	/** Exposure compensation in stops. The day value is the engine's default. */
+	constexpr float DayExposureBias = 1.f;
+	constexpr float NightExposureBias = -1.2f;
+
 	/** The engine's ready-made volumetric cloud material. */
 	const TCHAR* CloudMaterialPath = TEXT("/Engine/EngineSky/VolumetricClouds/m_SimpleVolumetricCloud_Inst.m_SimpleVolumetricCloud_Inst");
 
@@ -23,7 +27,7 @@ namespace
 		Settings.bOverride_AutoExposureMethod = true;
 		Settings.AutoExposureMethod = EAutoExposureMethod::AEM_Histogram;
 		Settings.bOverride_AutoExposureMinBrightness = true;
-		Settings.AutoExposureMinBrightness = -3.f;
+		Settings.AutoExposureMinBrightness = -10.f; // engine default; a higher floor leaves dusk and night almost black
 		Settings.bOverride_AutoExposureMaxBrightness = true;
 		Settings.AutoExposureMaxBrightness = 10.f;
 		Settings.bOverride_AutoExposureSpeedUp = true;
@@ -195,6 +199,11 @@ void AMedievalSky::ApplyTimeOfDay()
 	Moon->SetIntensity(MoonLux * MoonAmount);
 	Sun->SetVisibility(SunAmount > 0.001f);
 	Moon->SetVisibility(MoonAmount > 0.001f);
+
+	// Auto exposure would brighten moonlight until it looks like day, so hold the picture darker once dusk is over.
+	const float NightAmount = FMath::SmoothStep(0.08f, 0.4f, -SinElev);
+	PostProcess->Settings.bOverride_AutoExposureBias = true;
+	PostProcess->Settings.AutoExposureBias = FMath::Lerp(DayExposureBias, NightExposureBias, NightAmount);
 
 	// Long golden-hour shadows read better with a warmer, softer sun.
 	const float GoldenHour = 1.f - FMath::SmoothStep(0.05f, 0.45f, FMath::Abs(SinElev));
