@@ -8,8 +8,10 @@ class UDirectionalLightComponent;
 class UExponentialHeightFogComponent;
 class USkyAtmosphereComponent;
 class USkyLightComponent;
+class UVolumetricCloudComponent;
+class UPostProcessComponent;
 
-/** Sun, moon, sky, ambient light and fog, with a day/night cycle. */
+/** Sun, moon, sky, volumetric clouds, ambient light, fog and the camera look (post-process), with a day/night cycle. */
 UCLASS()
 class MEDIEVALPOC_API AMedievalSky : public AActor
 {
@@ -54,6 +56,13 @@ private:
 
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UExponentialHeightFogComponent> Fog;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UVolumetricCloudComponent> Clouds;
+
+	/** Unbound, so it sets the look for every camera in the world. */
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UPostProcessComponent> PostProcess;
 
 	float TimeScale = 1.f;
 };
