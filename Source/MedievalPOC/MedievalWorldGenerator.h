@@ -50,6 +50,9 @@ private:
 	void SpawnWildChests(FRandomStream& Rng);
 	void SpawnPlayerStart();
 
+	/** Marks the village as the area where people can find their way around obstacles. */
+	void AddVillageNavigation();
+
 	void AddHouse(const FVector& Ground, float Yaw, float Width, float Length, FRandomStream& Rng);
 	void AddMarketStall(const FVector& Ground, float Yaw, const FLinearColor& Cloth);
 	void AddWell(const FVector& Ground);

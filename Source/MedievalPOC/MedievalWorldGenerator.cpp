@@ -8,7 +8,11 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerStart.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Components/BrushComponent.h"
 #include "MedievalNPC.h"
+#include "NavigationSystem.h"
+#include "NavMesh/NavMeshBoundsVolume.h"
+#include "PhysicsEngine/BodySetup.h"
 #include "MedievalWorldLayout.h"
 #include "ProceduralMeshComponent.h"
 #include "RelicPickup.h"
@@ -29,6 +33,9 @@ namespace
 	}
 
 	constexpr float NPCHalfHeight = 90.f;
+
+	/** Width of the area around the village square where people can walk, in cm. */
+	constexpr float VillageNavigationSize = 8000.f;
 }
 
 AMedievalWorldGenerator::AMedievalWorldGenerator()
@@ -58,9 +65,32 @@ void AMedievalWorldGenerator::Generate()
 	ScatterNature(Rng);
 	SpawnWildChests(Rng);
 	SpawnPlayerStart();
+	AddVillageNavigation();
 
 	UE_LOG(LogTemp, Log, TEXT("MedievalPOC: world generated in %.2f s (%d instanced mesh batches)."),
 		FPlatformTime::Seconds() - StartTime, InstancedMeshes.Num());
+}
+
+void AMedievalWorldGenerator::AddVillageNavigation()
+{
+	const FVector2D Center = VillageCenter();
+	const FVector Location(Center.X, Center.Y, GetHeight((float)Center.X, (float)Center.Y));
+	ANavMeshBoundsVolume* NavigationArea = GetWorld()->SpawnActor<ANavMeshBoundsVolume>(Location, FRotator::ZeroRotator);
+	if (!NavigationArea)
+	{
+		return;
+	}
+
+	// The editor normally gives a volume its size. Here it gets a plain box instead.
+	UBrushComponent* AreaComponent = NavigationArea->GetBrushComponent();
+	AreaComponent->BrushBodySetup = NewObject<UBodySetup>(AreaComponent);
+	AreaComponent->BrushBodySetup->AggGeom.BoxElems.Add(FKBoxElem(VillageNavigationSize, VillageNavigationSize, 2000.f));
+	AreaComponent->UpdateBounds();
+
+	if (UNavigationSystemV1* NavigationSystem = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld()))
+	{
+		NavigationSystem->OnNavigationBoundsUpdated(NavigationArea);
+	}
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -199,8 +229,6 @@ void AMedievalWorldGenerator::BuildTerrain()
 			Chunk->bUseAsyncCooking = false;
 			Chunk->SetupAttachment(Root);
 			Chunk->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
-			Chunk->RegisterComponent();
-			AddInstanceComponent(Chunk);
 
 			for (int32 S = 0; S < (int32)ETerrainSurface::Count; ++S)
 			{
@@ -212,6 +240,9 @@ void AMedievalWorldGenerator::BuildTerrain()
 					Sections[S].UVs, TArray<FLinearColor>(), TArray<FProcMeshTangent>(), /*bCreateCollision=*/true);
 				Chunk->SetMaterial(S, TerrainMaterials[S]);
 			}
+			// Register last: navigation reads a component's ground when it is registered, and an empty mesh has none.
+			Chunk->RegisterComponent();
+			AddInstanceComponent(Chunk);
 			TerrainChunks.Add(Chunk);
 		}
 	}
@@ -404,14 +435,16 @@ void AMedievalWorldGenerator::BuildVillage(FRandomStream& Rng)
 			NPC->DisplayName = TEXT("Elder Maren");
 			NPC->ClothesColor = FLinearColor(0.35f, 0.33f, 0.3f);
 			NPC->HatColor = MedievalColors::ClothBlue;
+			NPC->bIsWoman = true;
+			NPC->HairColor = FLinearColor(0.45f, 0.44f, 0.42f);
 		});
 
-	struct FVillagerDef { const TCHAR* Name; FLinearColor Clothes; FLinearColor Hat; };
+	struct FVillagerDef { const TCHAR* Name; FLinearColor Clothes; FLinearColor Hat; bool bIsWoman = false; FLinearColor Hair = FLinearColor(0.10f, 0.05f, 0.025f); };
 	const FVillagerDef Villagers[] = {
 		{ TEXT("Tomas the Miller"), MedievalColors::ClothBrown, MedievalColors::RoofThatch },
-		{ TEXT("Ilsa the Weaver"),  MedievalColors::ClothGreen, MedievalColors::ClothRed },
+		{ TEXT("Ilsa the Weaver"),  MedievalColors::ClothGreen, MedievalColors::ClothRed, true, FLinearColor(0.22f, 0.07f, 0.025f) },
 		{ TEXT("Bren the Smith"),   MedievalColors::StoneDark,  MedievalColors::Timber },
-		{ TEXT("Old Hedda"),        MedievalColors::ClothRed,   MedievalColors::Plaster },
+		{ TEXT("Old Hedda"),        MedievalColors::ClothRed,   MedievalColors::Plaster, true, FLinearColor(0.4f, 0.39f, 0.37f) },
 		{ TEXT("Young Pell"),       MedievalColors::ClothBlue,  MedievalColors::Hay },
 	};
 	const TArray<FString> Gossip = {
@@ -434,6 +467,8 @@ void AMedievalWorldGenerator::BuildVillage(FRandomStream& Rng)
 				NPC->DisplayName = Villagers[i].Name;
 				NPC->ClothesColor = Villagers[i].Clothes;
 				NPC->HatColor = Villagers[i].Hat;
+				NPC->bIsWoman = Villagers[i].bIsWoman;
+				NPC->HairColor = Villagers[i].Hair;
 				NPC->bWanders = true;
 				NPC->WanderCenter = Center;
 				NPC->WanderRadius = 2600.f;

@@ -1,8 +1,9 @@
 # Medieval Open World POC (Unreal Engine 5)
 
 A small, original proof-of-concept medieval open world, built entirely in C++. There are no
-content assets to download: the whole valley is generated from code when you press Play, using
-only the engine's built-in basic shapes.
+content assets you have to download: the whole valley is generated from code when you press Play, using
+only the engine's built-in basic shapes. Realistic animated characters are an optional import, see
+[Realistic characters](#realistic-characters).
 
 ## What's in it
 
@@ -53,6 +54,26 @@ only the engine's built-in basic shapes.
 You can also play from any empty level of your own (File > New Level > Empty Level): the project's
 default game mode, `MedievalGameMode`, builds the world and spawns the player wherever it runs.
 
+## Realistic characters
+
+Without this step you play a knight made of basic shapes. With it, the player and the villagers become realistic
+people with motion-matched animation from Epic's free **Game Animation Sample**. Those assets belong to Epic, so they
+are not in this repository (`.gitignore` leaves them out) and everyone imports their own copy:
+
+1. Get *Game Animation Sample* from Fab and create the project with Unreal Engine 5.9 (about 7 GB).
+2. Build this project (see above) and close Unreal.
+3. Run `Tools/import_characters.sh`. Pass the sample's folder if it is not in `~/Documents/Unreal Projects/GameAnimationSample`.
+   It needs macOS. It copies about 3 GB, which takes no extra space when both folders are on the same APFS disk.
+
+The script copies only what the characters need, then makes the sample's `SandboxCharacter_CMC` Blueprint a child of
+`AMedievalCharacter`. That keeps the quest, gold, HUD and interaction code while the Blueprint does the movement. The
+controls are the same, plus C to crouch and Left Ctrl to walk. Sprint is 7 m/s instead of 9.5 m/s, to match the animation.
+The first start after importing is slow, because Unreal compiles shaders and builds the animation database.
+
+Villagers find their way around houses and stalls with a navigation mesh that is built around the village when the game
+starts. They turn to look at you when you come within 5 m. `Tools/make_cloth_material.py` makes the material that recolours
+their modern clothes.
+
 ## How it is put together
 
 All code is in `Source/MedievalPOC/`.
@@ -74,7 +95,10 @@ breaks up each colour and varies roughness). To rebuild it, enable the Python Ed
 script from Tools > Execute Python Script.
 
 To check the look without playing, run the game with `-TimeOfDay=17.3 -ViewYaw=40 -ViewPitch=-4 -AutoScreenshot=45`:
-it holds the clock and camera, saves a screenshot under `Saved/Screenshots` after 45 seconds and quits.
+it holds the clock and camera, saves a screenshot under `Saved/Screenshots` after 45 seconds and quits. `MedievalGameMode.h`
+lists more options for checking movement and conversations, such as `-PressKeys=W+LeftShift` and `-VisitPerson=Maren`.
+`-MeasureTo=/tmp/result.txt` writes the average frame rate to a file and quits; it also works in release builds, unless macOS
+sandboxes the app.
 
 To change the world, edit the constants in `MedievalWorldLayout.cpp` (positions, heights, noise) or the
 `Seed`, `TreeCount`, `BushCount` and `RockCount` properties on `AMedievalWorldGenerator`.

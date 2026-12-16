@@ -15,7 +15,12 @@ enum class ENPCRole : uint8
 	Guard
 };
 
-/** A simple villager, elder or guard. Villagers wander around the square; everyone talks when spoken to. */
+/**
+ * A villager, elder or guard. Villagers wander around the square; everyone talks when spoken to.
+ *
+ * When the imported characters are in the project, this actor hides its blockout and rides along with an animated
+ * character, which walks on the navigation mesh and looks at the player. Otherwise it moves the blockout itself.
+ */
 UCLASS()
 class MEDIEVALPOC_API AMedievalNPC : public AMedievalInteractable
 {
@@ -54,6 +59,14 @@ public:
 	UPROPERTY(EditAnywhere, Category = "NPC")
 	FLinearColor HatColor = FLinearColor(0.38f, 0.29f, 0.12f);
 
+	/** Picks which imported character this person looks like. */
+	UPROPERTY(EditAnywhere, Category = "NPC")
+	bool bIsWoman = false;
+
+	/** Hair colour on the imported women. */
+	UPROPERTY(EditAnywhere, Category = "NPC")
+	FLinearColor HairColor = FLinearColor(0.10f, 0.05f, 0.025f);
+
 	UPROPERTY(EditAnywhere, Category = "NPC")
 	int32 RandomSeed = 1;
 
@@ -62,6 +75,12 @@ protected:
 
 private:
 	void PickNewTarget();
+	void SpawnAnimatedBody();
+	void DressAnimatedBody();
+	void TickAnimatedBody(float DeltaSeconds);
+	void TickBlockBody(float DeltaSeconds);
+	void StartWalking();
+	void StopWalking();
 	void SayLine(AMedievalCharacter* By, const FString& Line);
 
 	UPROPERTY(VisibleAnywhere)
@@ -81,6 +100,13 @@ private:
 
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> PropTip;
+
+	/** The animated character, when the imported assets are available. */
+	UPROPERTY(Transient)
+	TObjectPtr<AMedievalCharacter> AnimatedBody;
+
+	bool bIsWalking = false;
+	float HomeYaw = 0.f;
 
 	FRandomStream Rng;
 	FVector2D WanderTarget = FVector2D::ZeroVector;
