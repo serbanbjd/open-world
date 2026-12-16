@@ -74,6 +74,20 @@ Villagers find their way around houses and stalls with a navigation mesh that is
 starts. They turn to look at you when you come within 5 m. `Tools/make_cloth_material.py` makes the material that recolours
 their modern clothes.
 
+### MetaHumans
+
+After that import, the hero, the elder, the guard and the villagers can be **MetaHumans**, each with their own face, hair
+and build. They keep the sample's movement: a hidden sample character is animated and the MetaHuman copies it.
+
+1. In the Epic Games Launcher, install *MetaHuman Creator Core Data* for Unreal Engine 5.9 (about 6 GB).
+2. Close Unreal and run `Tools/create_metahumans.sh` (macOS). It takes about 10 minutes and 2 GB, and needs an Epic sign-in,
+   because Epic's servers rig the faces. If it stops halfway, run it again and it continues.
+
+`Tools/create_metahumans.py` lists who is based on which ready-made person, and `Tools/connect_metahumans.py` sets hair
+colours. MetaHuman's free outfit is a T-shirt and shorts, so the game dyes those and adds sleeves, trousers and shoes with
+`M_MedievalUnderclothes` (made by `Tools/make_underclothes_material.py`). These follow the body closely, so real medieval
+clothes need a clothing pack. Without MetaHumans the game uses the sample's characters.
+
 ## How it is put together
 
 All code is in `Source/MedievalPOC/`.

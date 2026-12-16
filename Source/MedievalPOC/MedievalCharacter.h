@@ -61,7 +61,10 @@ public:
 	bool IsAnimated() const;
 
 	/** Replace the visible body with one of the sample's retargeted characters, such as BP_Echo. Animated characters only. */
-	void SetAppearance(const TCHAR* AppearanceClassPath);
+	bool SetAppearance(const TCHAR* AppearanceClassPath);
+
+	/** Replace the visible body with a MetaHuman from Tools/create_metahumans.sh. Returns false when it has not been made. */
+	bool SetMetaHumanAppearance(const FString& PersonName, const FLinearColor& TunicColor);
 
 	/** The actor that shows the current appearance, if any. */
 	AActor* GetAppearanceActor() const;
