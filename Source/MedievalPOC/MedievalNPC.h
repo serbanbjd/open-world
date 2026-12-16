@@ -59,7 +59,11 @@ public:
 	UPROPERTY(EditAnywhere, Category = "NPC")
 	FLinearColor HatColor = FLinearColor(0.38f, 0.29f, 0.12f);
 
-	/** Picks which imported character this person looks like. */
+	/** Which MetaHuman from Tools/create_metahumans.sh this person is. */
+	UPROPERTY(EditAnywhere, Category = "NPC")
+	FString PersonName;
+
+	/** Picks the sample character to use when the MetaHuman has not been made. */
 	UPROPERTY(EditAnywhere, Category = "NPC")
 	bool bIsWoman = false;
 

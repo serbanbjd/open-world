@@ -1,5 +1,6 @@
 #include "MedievalCharacter.h"
 
+#include "AnimationRuntime.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/ChildActorComponent.h"
@@ -28,6 +29,82 @@ namespace
 	const TCHAR* AnimatedCharacterClass = TEXT("/Game/Blueprints/SandboxCharacter_CMC.SandboxCharacter_CMC_C");
 	const TCHAR* HeroAppearanceClass = TEXT("/Game/Blueprints/RetargetedCharacters/BP_Echo.BP_Echo_C");
 	const FName AppearanceTag(TEXT("VisualOverride"));
+
+	const TCHAR* UnderclothesMaterialPath = TEXT("/Game/Materials/M_MedievalUnderclothes.M_MedievalUnderclothes");
+	const FLinearColor HeroTunicColor(0.30f, 0.05f, 0.04f);
+	const FLinearColor TrouserColor(0.085f, 0.058f, 0.036f);
+
+	/**
+	 * MetaHuman's free outfit is a T-shirt and shorts. Dye them, and draw the body a second time with a material that
+	 * only shows sleeves, trousers and shoes, so the person looks fully dressed.
+	 */
+	void DressMetaHuman(AActor* MetaHuman, const FLinearColor& TunicColor)
+	{
+		USkeletalMeshComponent* Body = nullptr;
+		TInlineComponentArray<USkeletalMeshComponent*> MeshComponents(MetaHuman);
+		for (USkeletalMeshComponent* MeshComponent : MeshComponents)
+		{
+			if (MeshComponent->GetFName() == TEXT("Body"))
+			{
+				Body = MeshComponent;
+			}
+			const TArray<FName> SlotNames = MeshComponent->GetMaterialSlotNames();
+			for (int32 MaterialIndex = 0; MaterialIndex < SlotNames.Num(); ++MaterialIndex)
+			{
+				const FString SlotName = SlotNames[MaterialIndex].ToString();
+				const bool bIsShirt = SlotName.Contains(TEXT("_Shirt"));
+				if (!bIsShirt && !SlotName.Contains(TEXT("_Short")))
+				{
+					continue;
+				}
+				if (UMaterialInstanceDynamic* GarmentMaterial = MeshComponent->CreateDynamicMaterialInstance(MaterialIndex))
+				{
+					// The garment texture brightens the colour, so start darker.
+					const FLinearColor GarmentColor = bIsShirt ? TunicColor * 0.4f : TrouserColor;
+					GarmentMaterial->SetVectorParameterValue(TEXT("diffuse_color_1"), GarmentColor);
+					GarmentMaterial->SetVectorParameterValue(TEXT("diffuse_color_2"), GarmentColor * 0.8f);
+				}
+			}
+		}
+
+		UMaterialInterface* UnderclothesMaterial = LoadObject<UMaterialInterface>(nullptr, UnderclothesMaterialPath);
+		USkeletalMesh* BodyMesh = Body ? Body->GetSkeletalMeshAsset() : nullptr;
+		if (!UnderclothesMaterial || !BodyMesh)
+		{
+			return;
+		}
+
+		UMaterialInstanceDynamic* BodyUnderclothes = UMaterialInstanceDynamic::Create(UnderclothesMaterial, MetaHuman);
+		BodyUnderclothes->SetVectorParameterValue(TEXT("TrouserColor"), TrouserColor);
+		const FReferenceSkeleton& Skeleton = BodyMesh->GetRefSkeleton();
+		const TPair<const TCHAR*, const TCHAR*> JointParameters[] = {
+			{ TEXT("UpperArm"), TEXT("upperarm_l") },
+			{ TEXT("Hand"), TEXT("hand_l") },
+			{ TEXT("Thigh"), TEXT("thigh_l") },
+			{ TEXT("Foot"), TEXT("foot_l") },
+		};
+		for (const TPair<const TCHAR*, const TCHAR*>& JointParameter : JointParameters)
+		{
+			const int32 BoneIndex = Skeleton.FindBoneIndex(JointParameter.Value);
+			if (BoneIndex == INDEX_NONE)
+			{
+				return;
+			}
+			const FVector Joint = FAnimationRuntime::GetComponentSpaceTransformRefPose(Skeleton, BoneIndex).GetLocation();
+			BodyUnderclothes->SetVectorParameterValue(JointParameter.Key, FLinearColor(FMath::Abs(Joint.X), Joint.Y, Joint.Z));
+		}
+
+		USkeletalMeshComponent* Underclothes = NewObject<USkeletalMeshComponent>(MetaHuman, TEXT("Underclothes"));
+		Underclothes->SetSkeletalMeshAsset(BodyMesh);
+		Underclothes->SetupAttachment(Body);
+		Underclothes->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		for (int32 MaterialIndex = 0; MaterialIndex < Underclothes->GetNumMaterials(); ++MaterialIndex)
+		{
+			Underclothes->SetMaterial(MaterialIndex, BodyUnderclothes);
+		}
+		Underclothes->RegisterComponent();
+		Underclothes->SetLeaderPoseComponent(Body);
+	}
 
 	UChildActorComponent* FindAppearanceComponent(const AActor* Owner)
 	{
@@ -130,7 +207,10 @@ void AMedievalCharacter::BeginPlay()
 	}
 	else if (IsPlayerControlled())
 	{
-		SetAppearance(HeroAppearanceClass);
+		if (!SetMetaHumanAppearance(TEXT("Hero"), HeroTunicColor))
+		{
+			SetAppearance(HeroAppearanceClass);
+		}
 	}
 
 	if (APlayerController* PC = Cast<APlayerController>(GetController()))
@@ -162,22 +242,37 @@ bool AMedievalCharacter::IsAnimated() const
 	return GetMesh() && GetMesh()->GetSkeletalMeshAsset() != nullptr;
 }
 
-void AMedievalCharacter::SetAppearance(const TCHAR* AppearanceClassPath)
+bool AMedievalCharacter::SetMetaHumanAppearance(const FString& PersonName, const FLinearColor& TunicColor)
+{
+	if (PersonName.IsEmpty()
+		|| !SetAppearance(*FString::Printf(TEXT("/Game/People/%s/BP_%s.BP_%s_C"), *PersonName, *PersonName, *PersonName)))
+	{
+		return false;
+	}
+	if (AActor* MetaHuman = GetAppearanceActor())
+	{
+		DressMetaHuman(MetaHuman, TunicColor);
+	}
+	return true;
+}
+
+bool AMedievalCharacter::SetAppearance(const TCHAR* AppearanceClassPath)
 {
 	UChildActorComponent* AppearanceComponent = FindAppearanceComponent(this);
 	if (!AppearanceComponent || !FPackageName::DoesPackageExist(FPackageName::ObjectPathToPackageName(FString(AppearanceClassPath))))
 	{
-		return;
+		return false;
 	}
 	UClass* AppearanceClass = LoadClass<AActor>(nullptr, AppearanceClassPath);
 	if (!AppearanceClass)
 	{
-		return;
+		return false;
 	}
 	AppearanceComponent->SetChildActorClass(AppearanceClass);
 	// The hidden base mesh still runs the animation that the appearance copies.
 	GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 	GetMesh()->SetVisibility(false, /*bPropagateToChildren=*/false);
+	return true;
 }
 
 AActor* AMedievalCharacter::GetAppearanceActor() const

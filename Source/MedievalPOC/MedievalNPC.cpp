@@ -153,7 +153,10 @@ void AMedievalNPC::SpawnAnimatedBody()
 	AnimatedBody->AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 	AnimatedBody->AIControllerClass = AAIController::StaticClass();
 	AnimatedBody->FinishSpawning(GetActorTransform());
-	AnimatedBody->SetAppearance(bIsWoman ? WomanAppearanceClass : ManAppearanceClass);
+	if (!AnimatedBody->SetMetaHumanAppearance(PersonName, ClothesColor))
+	{
+		AnimatedBody->SetAppearance(bIsWoman ? WomanAppearanceClass : ManAppearanceClass);
+	}
 	DressAnimatedBody();
 	// The animation system predicts the path ahead from acceleration, so walk with it instead of setting velocity directly.
 	AnimatedBody->GetCharacterMovement()->GetNavMovementProperties()->bUseAccelerationForPaths = true;

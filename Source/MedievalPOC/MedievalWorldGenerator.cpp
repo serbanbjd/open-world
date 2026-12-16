@@ -433,19 +433,20 @@ void AMedievalWorldGenerator::BuildVillage(FRandomStream& Rng)
 		{
 			NPC->NPCRole = ENPCRole::Elder;
 			NPC->DisplayName = TEXT("Elder Maren");
+			NPC->PersonName = TEXT("Maren");
 			NPC->ClothesColor = FLinearColor(0.35f, 0.33f, 0.3f);
 			NPC->HatColor = MedievalColors::ClothBlue;
 			NPC->bIsWoman = true;
 			NPC->HairColor = FLinearColor(0.45f, 0.44f, 0.42f);
 		});
 
-	struct FVillagerDef { const TCHAR* Name; FLinearColor Clothes; FLinearColor Hat; bool bIsWoman = false; FLinearColor Hair = FLinearColor(0.10f, 0.05f, 0.025f); };
+	struct FVillagerDef { const TCHAR* Name; const TCHAR* PersonName; FLinearColor Clothes; FLinearColor Hat; bool bIsWoman = false; FLinearColor Hair = FLinearColor(0.10f, 0.05f, 0.025f); };
 	const FVillagerDef Villagers[] = {
-		{ TEXT("Tomas the Miller"), MedievalColors::ClothBrown, MedievalColors::RoofThatch },
-		{ TEXT("Ilsa the Weaver"),  MedievalColors::ClothGreen, MedievalColors::ClothRed, true, FLinearColor(0.22f, 0.07f, 0.025f) },
-		{ TEXT("Bren the Smith"),   MedievalColors::StoneDark,  MedievalColors::Timber },
-		{ TEXT("Old Hedda"),        MedievalColors::ClothRed,   MedievalColors::Plaster, true, FLinearColor(0.4f, 0.39f, 0.37f) },
-		{ TEXT("Young Pell"),       MedievalColors::ClothBlue,  MedievalColors::Hay },
+		{ TEXT("Tomas the Miller"), TEXT("Tomas"), MedievalColors::ClothBrown, MedievalColors::RoofThatch },
+		{ TEXT("Ilsa the Weaver"),  TEXT("Ilsa"),  MedievalColors::ClothGreen, MedievalColors::ClothRed, true, FLinearColor(0.22f, 0.07f, 0.025f) },
+		{ TEXT("Bren the Smith"),   TEXT("Bren"),  MedievalColors::StoneDark,  MedievalColors::Timber },
+		{ TEXT("Old Hedda"),        TEXT("Hedda"), MedievalColors::ClothRed,   MedievalColors::Plaster, true, FLinearColor(0.4f, 0.39f, 0.37f) },
+		{ TEXT("Young Pell"),       TEXT("Pell"),  MedievalColors::ClothBlue,  MedievalColors::Hay },
 	};
 	const TArray<FString> Gossip = {
 		TEXT("Storms took the roof off the mill last spring. We are still patching it."),
@@ -465,6 +466,7 @@ void AMedievalWorldGenerator::BuildVillage(FRandomStream& Rng)
 			{
 				NPC->NPCRole = ENPCRole::Villager;
 				NPC->DisplayName = Villagers[i].Name;
+				NPC->PersonName = Villagers[i].PersonName;
 				NPC->ClothesColor = Villagers[i].Clothes;
 				NPC->HatColor = Villagers[i].Hat;
 				NPC->bIsWoman = Villagers[i].bIsWoman;
@@ -611,6 +613,7 @@ void AMedievalWorldGenerator::BuildCastle()
 		{
 			NPC->NPCRole = ENPCRole::Guard;
 			NPC->DisplayName = TEXT("Guard Aldric");
+			NPC->PersonName = TEXT("Aldric");
 			NPC->ClothesColor = MedievalColors::Banner;
 			NPC->Lines = {
 				TEXT("Halt! Ah, you're here for the Sunstone? Elder Maren sent word."),
